@@ -1,0 +1,42 @@
+{
+  "hxcpp": [
+    "CodenameCrew/cne-hxcpp",
+    "bad14879738e11307a2008c42e3d50d7f1759de6"
+  ],
+  "openfl": [
+    "CodenameCrew/cne-openfl",
+    "bb49d3216b7f1d3689b0df1e56b334828c543e30"
+  ],
+  "lime": [
+    "CodenameCrew/cne-lime",
+    "282612f8e76c4948c66a51d0b74a74517442ce25"
+  ],
+  "flixel": [
+    "CodenameCrew/cne-flixel",
+    "67f3aa4d7a512b1823a546a7f3f2da5740b4aa55"
+  ],
+  "flixel-addons": [
+    "CodenameCrew/cne-flixel-addons",
+    "d3db164798299d9c25a6b898fcde6bb6ea0c1889"
+  ],
+  "flixel-animate": [
+    "CodenameCrew/cne-flixel-animate",
+    "d572197c5c95351eb8c91e7a1093f06a846ff425"
+  ],
+  "hscript-improved": [
+    "CodenameCrew/hscript-improved",
+    "fb65f75c2bffa0dfc2aa1e0b695bf01031bfe562"
+  ],
+  "hxvlc": [
+    "CodenameCrew/cne-hxvlc",
+    "4908c7ca391184688bb639c820bb865d692acd2e"
+  ],
+  "foxlite": [
+    "CodenameCrew/cne-puplite",
+    "9577654970d2dad7e92e2c6de503d972baf732eb"
+  ],
+  "android-manager": [
+    "BrenninhoTools/android-manager",
+    "d1ea02243170ed5039e47c478ef69375fc636103"
+  ]
+}

@@ -11,7 +11,6 @@ import funkin.backend.assets.ModsFolderLibrary;
 import funkin.backend.assets.ZipFolderLibrary;
 import funkin.backend.chart.EventsData;
 import funkin.backend.system.framerate.Framerate;
-import funkin.editors.ModConfigWarning;
 import funkin.menus.TitleState;
 import haxe.io.Path;
 import openfl.Lib;
@@ -133,7 +132,12 @@ class MainState extends FlxState {
 		Framerate.fontName = Framerate.defaultFontName;
 
 		FlxG.mouse.load();
+		#if mobile
+		FlxG.mouse.useSystemCursor = false;
+		FlxG.mouse.visible = false;
+		#else
 		FlxG.mouse.useSystemCursor = true;
+		#end
 
 		if (Framerate.isLoaded)
 			Framerate.instance.visible = Framerate.memoryCounter.visible = #if SHOW_BUILD_ON_FPS Framerate.codenameBuildField.visible = #end Framerate.fpsCounter.visible = true;
@@ -167,8 +171,7 @@ class MainState extends FlxState {
 
 		if (!initiated) {
 			if (Main.goToSong != null) {
-				if (Main.goToCharter) FlxG.switchState(new funkin.editors.charter.Charter(Main.goToSong, Main.goToDifficulty, Main.goToVariation));
-				else {
+				{
 					PlayState.loadSong(Main.goToSong, Main.goToDifficulty, Main.goToVariation);
 					FlxG.switchState(new PlayState());
 				}
@@ -178,20 +181,6 @@ class MainState extends FlxState {
 
 		if (@:privateAccess FlxG.game._nextState == null) {
 			var startState:Class<FlxState> = Flags.DISABLE_WARNING_SCREEN ? TitleState : funkin.menus.WarningState;
-			var outdatedAPI:Bool = (Flags.MOD_API_VERSION ?? Flags.CURRENT_API_VERSION) < Flags.CURRENT_API_VERSION;
-			// In this case if the mod we just loaded a compressed modpack, we can't edit or modify files without decompressing it.
-			if (Options.devMode && Options.allowConfigWarning && !isZipMod) {
-				var lib:ModsFolderLibrary;
-				for (e in Paths.assetsTree.libraries) if ((lib = cast AssetsLibraryList.getCleanLibrary(e)) is ModsFolderLibrary
-					&& lib.modName == ModsFolder.currentModFolder)
-				{
-					if (!outdatedAPI && lib.exists(Paths.ini("config/modpack"), lime.utils.AssetType.TEXT)) break;
-
-					FlxG.switchState(new ModConfigWarning(lib, startState, outdatedAPI));
-					return;
-				}
-			}
-
 			FlxG.switchState(cast Type.createInstance(startState, []));
 		}
 	}

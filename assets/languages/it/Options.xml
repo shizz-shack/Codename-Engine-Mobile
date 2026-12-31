@@ -186,11 +186,8 @@
 		<str id="devMode-name">Modalità Sviluppatore</str>
 		<str id="devMode-desc">Se attivato, sarai in grado di accedere a risorse degli sviluppatori come determinati comandi, editors, opzioni per sviluppatori, ricariche di stati, console e altro.</str>
 
-		<str id="allowConfigWarning-name">Mostra Avvertimenti Modpack</str>
-		<str id="allowConfigWarning-desc">Se attivato, verrà visualizzato un popup all'inizio del gioco se sono presenti avvisi sul modpack, come configurazioni mancanti, versioni incompatibili e altro</str>
-
-		<str id="resetSaveData-name">Reimposta Dati di Salvataggio</str>
-		<str id="resetSaveData-desc">Seleziona questa opzione per reimpostare i tuoi dati di salvataggio. Quest'azione rimuoverà anche tutti i tuoi punteggi.</str>
+		<str id="resetSaveData-name">Reimposta dati</str>
+		<str id="resetSaveData-desc">Seleziona questa opzione per reimpostare i tuoi dati salvati. Quest'azione rimuoverà tutti i tuoi highscores.</str>
 	</group>
 
 	<group name="DebugOptions" prefix="DebugOptions.">
@@ -200,49 +197,8 @@
 		<str id="showConsole-name">Mostra console</str>
 		<str id="showConsole-desc">Attiva questo per mostrare la console di debug, contenente informazioni logs riguardanti il gioco.</str>
 
-		<str id="useNativeConsole-name">Usa Console Nativa</str>
-		<str id="useNativeConsole-desc">Se attivata, userà sempre la console nativa invece di quella ImGui quando premi il suo tasto dedicato.</str>
-
-		<str id="editorsResizable-name">Ridimensionamento Editor</str>
-		<str id="editorsResizable-desc">Se selezionato, ciò consentirà agli editor di eseguire il rendering oltre la risoluzione base 1280x720 di FNF (consentendo maggiori dettagli e spazio...)</str>
-
-		<str id="bypassEditorsResize-name">Bypassa l'Editor Resize</str>
-		<str id="bypassEditorsResize-desc">Disabilita la risoluzione minima per il ridimensionamento degli editor (è necessario che "Ridimensionamento Editor" sia abilitato).</str>
-
-		<str id="editorSFX-desc">Se attivato, abiliterà suoni ad effetto quando si lavora su editors (esempio: suoneranno quando clicchi checkboxes...)</str>
-
-		<str id="charterSwapEventSides-name">Scambio di Pos. Eventi</str>
-		<str id="charterSwapEventSides-desc">Se attivato, gli eventi globali saranno posizionati sulla sinistra delle strumline.</str>
-
-		<str id="editorCharterPrettyPrint-name">Visualizzaz. Formattata Chart</str>
-		<str id="editorCharterPrettyPrint-desc">Se attivato, i file salvati dall'Editor dei Chart saranno formattati per essere meglio leggibili</str>
-
-		<str id="editorCharacterPrettyPrint-name">Visualizzaz. Formattata Personaggi</str>
-		<str id="editorCharacterPrettyPrint-desc">Se abilitato, i file salvati dall'Editor Personaggio saranno formattati per essere facilmente leggibili</str>
-
-		<str id="editorStagePrettyPrint-name">Visualizzaz. Formattata Palcoscenico</str>
-		<str id="editorStagePrettyPrint-desc">Se abilitato, i file salvati dall'Editor del Palcoscenico saranno formattati per essere facilmente visibili</str>
-
-		<str id="intensiveBlur-name">Sfocatura intensa</str>
-		<str id="intensiveBlur-desc">Se attivato, userà una sfocatura maggiore che potrebbe risultare in maggiore uso di dati ma sarà più bello esteticamente</str>
-
-		<str id="charterAutoSaves-name">Autosalvataggi Editor</str>
-		<str id="charterAutoSaves-desc">Se attivato, salverà automaticamente i tuoi file nell'editor, con le opzioni elencate in basso.</str>
-
-		<str id="charterAutoSaveTime-name">Tempo di Salvataggio Automatico</str>
-		<str id="charterAutoSaveTime-desc">Questo controlla quanto spesso l'editor salverà i tuoi file (in secondi...) se gli Autosalvataggi sono attivi.</str>
-
-		<str id="charterAutoSaveWarningTime-name">Tempo degli Avvisi di AutoSalvataggio</str>
-		<str id="charterAutoSaveWarningTime-desc">Questo controlla quanto l'editor ti avvertirà prima di salvare in automatico (contato in secondi..., 0 per disattivare)</str>
-
-		<str id="charterAutoSavesSeparateFolder-name">Cartella degli AutoSalvataggi</str>
-		<str id="charterAutoSavesSeparateFolder-desc">Se attivato, questo salverà i tuoi file in una cartella separata con un timestamp invece di sovrascrivere il tuo file attuale. (song/autosaves/)</str>
-
-		<str id="songOffsetAffectEditors-name">Scostamenti nell'Editor dei Chart</str>
-		<str id="songOffsetAffectEditors-desc">Se abilitato, questo attiverà l'opzione Offset Canzone anche nel Editor Chart.</str>
-
-		<str id="legacyModMenuNames-name">Nomi delle Mod Legacy</str>
-		<str id="legacyModMenuNames-desc">Se attivato, i nomi delle mod saranno i nomi delle loro cartelle.</str>
+		<str id="legacyModMenuNames-name">Nombres de mods heredados</str>
+		<str id="legacyModMenuNames-desc">Si se marca esta opción, se utilizará el nombre de la carpeta del mod para el mod.</str>
 
 		<str id="legacyMemoryCounter-name">Contatore di Memoria Legacy</str>
 		<str id="legacyMemoryCounter-desc">Se attivato, il contatore di memoria mostrerà l'uso di memoria del GC di Haxe e il suo picco (il comportamento originale) invece della memoria di lavoro vista nel Task Manager.</str>

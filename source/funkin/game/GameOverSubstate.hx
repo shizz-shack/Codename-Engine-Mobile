@@ -7,7 +7,6 @@ import funkin.backend.scripting.Script;
 import funkin.backend.scripting.events.CancellableEvent;
 import funkin.backend.scripting.events.gameover.*;
 import funkin.backend.system.Conductor;
-import funkin.editors.charter.Charter;
 import funkin.menus.FreeplayState;
 import funkin.menus.StoryMenuState;
 
@@ -90,6 +89,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		cancelConductorUpdate = true;
 
 		DiscordUtil.call("onGameOver", []);
+
 		gameoverScript.call("postCreate");
 	}
 
@@ -102,8 +102,8 @@ class GameOverSubstate extends MusicBeatSubstate
 		if (__cancelDefault)
 			return;
 
-		if (controls.ACCEPT) endBullshit();
-		if (controls.BACK) exit();
+		if (controls.BACK || mobileBackPressed) exit();
+		else if (controls.ACCEPT || funkin.mobile.TouchUtil.tapped) endBullshit();
 
 		if (!isEnding && ((!lossSFX.playing) || (character.getAnimName() == "firstDeath" && character.isAnimFinished())) && (FlxG.sound.music == null || !FlxG.sound.music.playing))
 		{
@@ -181,9 +181,7 @@ class GameOverSubstate extends MusicBeatSubstate
 		if (event.cancelled)
 			return;
 
-		if (PlayState.chartingMode && Charter.undos.unsaved) game.saveWarn(false);
-		else {
-			if (Charter.instance != null) Charter.instance.__clearStatics();
+		{
 
 			if (FlxG.sound.music != null) FlxG.sound.music.stop();
 

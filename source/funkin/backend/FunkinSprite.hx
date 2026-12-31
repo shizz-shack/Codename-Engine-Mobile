@@ -129,7 +129,7 @@ class FunkinSprite extends FlxAnimate implements IBeatReceiver implements IOffse
 		return spr;
 	}
 
-	private var oldAnimName:String = null; 
+	private var oldAnimName:String = null;
 	public override function update(elapsed:Float)
 	{
 		super.update(elapsed);

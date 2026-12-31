@@ -15,7 +15,6 @@ final class CommandLineHandler {
 			"-addonsfolder [path] 					| Sets the addons folder path",
 			#end
 			"-song [song] [difficulty] [variation]  | Go to PlayState with that song",
-			"-chart [song] [difficulty] [variation] | Go to Charter with that song",
 			"-nocolor             					| Disables colors in the terminal",
 			"-nogpubitmap         					| Forces GPU only bitmaps off",
 			"-nocwdfix            					| Turns off automatic working directory fix",
@@ -77,24 +76,6 @@ final class CommandLineHandler {
 						Sys.exit(1);
 					} else {
 						Main.goToSong = arg;
-						if ((arg = cmd[i + 1]).charAt(0) != "-") {
-							i++;
-							Main.goToDifficulty = arg;
-							if ((arg = cmd[i + 1]).charAt(0) != "-") {
-								i++;
-								Main.goToVariation = arg;
-							}
-						}
-					}
-				case "-chart":
-					i++;
-					var arg = cmd[i];
-					if (arg == null) {
-						Sys.println("[ERROR] You need to specify the song name");
-						Sys.exit(1);
-					} else {
-						Main.goToSong = arg;
-						Main.goToCharter = true;
 						if ((arg = cmd[i + 1]).charAt(0) != "-") {
 							i++;
 							Main.goToDifficulty = arg;

@@ -66,7 +66,7 @@ typedef GitHubRelease = {
 	var created_at:String;
 
 	var published_at:String;
-	
+
 	var assets:Array<GitHubAsset>;
 
 	var tarball_url:String;

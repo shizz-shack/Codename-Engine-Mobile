@@ -116,6 +116,10 @@ class Framerate extends Sprite {
 	var lastBoundsHeight:Float = 0;
 	var refreshTimer:Int = 0;
 	public override function __enterFrame(t:Float) {
+		if (!funkin.backend.system.MainState.initiated) {
+			alpha = 0;
+			return;
+		}
 		final targetAlpha:Float = debugMode > 0 ? 1 : 0;
 		alpha = Math.abs(alpha - targetAlpha) < 0.005 ? targetAlpha : CoolUtil.fpsLerp(alpha, targetAlpha, 0.5);
 
@@ -126,8 +130,15 @@ class Framerate extends Sprite {
 		super.__enterFrame(t);
 		bgSprite.alpha = debugAlpha * 0.5;
 
+		#if mobile
+		var gameX:Float = FlxG.game != null ? FlxG.game.x : 0;
+		var gameY:Float = FlxG.game != null ? FlxG.game.y : 0;
+		x = Math.round(Math.max(gameX, funkin.backend.system.Main.safeInsetLeft) + 8 * scaleX + offset.x * FlxG.scaleMode.scale.x);
+		y = Math.round(Math.max(gameY, funkin.backend.system.Main.safeInsetTop) + 4 * scaleY + offset.y * FlxG.scaleMode.scale.y);
+		#else
 		x = Math.round(10 + offset.x * FlxG.scaleMode.scale.x);
 		y = Math.round(2 + offset.y * FlxG.scaleMode.scale.y);
+		#end
 
 		if (fpsCounter.contentDirty || memoryCounter.contentDirty #if SHOW_BUILD_ON_FPS || codenameBuildField.contentDirty #end) {
 			#if SHOW_BUILD_ON_FPS
@@ -179,5 +190,16 @@ class Framerate extends Sprite {
 			c.y = y;
 			y = c.y + c.height + 4;
 		}
+
+		#if mobile
+		if (stage != null && y > 0) {
+			var gameHeight:Float = FlxG.scaleMode != null ? FlxG.scaleMode.gameSize.y : stage.stageHeight;
+			var available = Math.max(64, Math.min(stage.stageHeight, gameHeight) - (this.y - (FlxG.game != null ? FlxG.game.y : 0)) - 8);
+			var target = funkin.backend.system.Main.framerateBaseScale;
+			if (debugAlpha > 0.05)
+				target = Math.min(target, available / y);
+			scaleX = scaleY = Math.max(0.35, target);
+		}
+		#end
 	}
 }

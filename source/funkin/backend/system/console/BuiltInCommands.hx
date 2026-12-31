@@ -1,12 +1,9 @@
 package funkin.backend.system.console;
 import funkin.backend.scripting.ModState;
 import funkin.menus.credits.CreditsMain;
-import funkin.editors.stage.StageEditor;
 import funkin.game.Stage;
 import funkin.game.Character;
-import funkin.editors.character.CharacterEditor;
 import funkin.options.OptionsMenu;
-import funkin.editors.charter.Charter;
 import funkin.backend.chart.Chart;
 import funkin.menus.TitleState;
 import funkin.menus.MainMenuState;
@@ -118,61 +115,4 @@ class BuiltInCommands {
 		FlxG.switchState(new ModState(args[0]));
 	});
 
-	static var goToCharter = new FuncCommand("goToCharter", "[song] [diff] [variation]", "(opens chart editor, inputting nothing will load existing song)", function(args) {
-		if (args.length == 0) {
-			if (PlayState.SONG == null) {
-				Logs.error("Charter doesn't have any song data loaded!");
-			} else {
-				@:privateAccess
-				if (Charter.__song == null || (PlayState.SONG != null && PlayState.SONG.meta != null && PlayState.SONG.meta.name != Charter.__song) || PlayState.difficulty != Charter.__diff || PlayState.variation != Charter.__variant) {
-					FlxG.switchState(new Charter(PlayState.SONG.meta.name, PlayState.difficulty, PlayState.variation)); //load fresh charter, can't load previous because PlayState.SONG probably changed
-				} else {
-					@:privateAccess
-					FlxG.switchState(new Charter(Charter.__song, Charter.__diff, Charter.__variant, false));
-				}
-			}
-			return;
-		}
-
-		var name:String = args[0];
-		var diff:String = args[1];
-		var variation:String = args[2] != null ? (args[2] == "default" ? null : args[2]) : null;
-
-		var chartPath:String = Paths.chart(name, diff, variation);
-		if (Assets.exists(chartPath)) {
-			FlxG.switchState(new Charter(name, diff, variation));
-		} else {
-			Logs.error('Chart for song $name at "$chartPath" was not found.');
-		}
-	});
-
-	static var goToCharacterEditor = new FuncCommand("goToCharacterEditor", "[name]", "(opens character editor)", function(args) {
-		if (args.length == 0) {
-			Logs.error("Can't load a character with no name!");
-			return;
-		}
-		var name:String = args[0];
-		var list = Character.getList(false, false, null, true);
-		if (!list.contains(name)) {
-			Logs.error('Character $name was not found.');
-			return;
-		}
-
-		FlxG.switchState(new CharacterEditor(name));
-	});
-
-	static var goToStageEditor = new FuncCommand("goToStageEditor", "[name]", "(opens stage editor)", function(args) {
-		if (args.length == 0) {
-			Logs.error("Can't load a stage with no name!");
-			return;
-		}
-		var name:String = args[0];
-		var list = Stage.getList(false, true);
-		if (!list.contains(name)) {
-			Logs.error('stage $name was not found.');
-			return;
-		}
-
-		FlxG.switchState(new StageEditor(name));
-	});
 }

@@ -91,6 +91,12 @@ final class WindowUtils {
 		if (width == null) width = Flags.GAME_WIDTH;
 		if (height == null) height = Flags.GAME_HEIGHT;
 
+		#if mobile
+		FlxG.initialWidth = width;
+		FlxG.initialHeight = height;
+		if (FlxG.game != null) FlxG.game.onResize(null);
+		return;
+		#end
 		if (FlxG.width == width && FlxG.height == height) return;
 
 		FlxG.width = FlxG.initialWidth = width;

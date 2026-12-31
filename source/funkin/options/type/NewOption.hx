@@ -15,7 +15,7 @@ class NewOption extends TextOption {
 		__text.color = FlxColor.LIME;
 		__text.x = 100;
 
-		iconSpr = new FlxSprite().loadGraphic(Paths.image("editors/new"));
+		iconSpr = new FlxSprite().makeGraphic(24, 24, 0xFFFFFFFF);
 		iconSpr.setPosition(90 - iconSpr.width, (__text.height - iconSpr.height) / 2);
 		iconSpr.scale.set(1.4, 1.4);
 		iconSpr.updateHitbox();

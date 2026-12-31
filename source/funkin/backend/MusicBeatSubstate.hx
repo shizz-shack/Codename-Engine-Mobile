@@ -138,6 +138,10 @@ class MusicBeatSubstate extends FlxSubState implements IBeatCancellableReceiver
 	public override function tryUpdate(elapsed:Float):Void
 	{
 		if (persistentUpdate || subState == null) {
+			#if mobile
+			if (subState == null && mobileBackPressed)
+				funkin.mobile.MobileControls.trigger(controls, BACK);
+			#end
 			callOne("preUpdate", elapsed);
 			update(elapsed);
 			callOne("postUpdate", elapsed);
@@ -168,6 +172,7 @@ class MusicBeatSubstate extends FlxSubState implements IBeatCancellableReceiver
 
 	override function create()
 	{
+		funkin.mobile.TouchUtil.reset();
 		loadScript();
 		super.create();
 		call("create");
@@ -281,8 +286,44 @@ class MusicBeatSubstate extends FlxSubState implements IBeatCancellableReceiver
 		event("onResize", EventManager.get(ResizeEvent).recycle(w, h, null, null));
 	}
 
+	public var mobileCamera:FlxCamera;
+	public var mobilePauseButton:funkin.mobile.MobileButton;
+
+	public var mobileBackPressed(get, never):Bool;
+
+	function get_mobileBackPressed():Bool
+		return funkin.mobile.MobileControls.backPressed(this);
+
+	public function createMobileCamera():FlxCamera
+	{
+		if (mobileCamera == null)
+		{
+			mobileCamera = new FlxCamera();
+			mobileCamera.bgColor = 0;
+			FlxG.cameras.add(mobileCamera, false);
+		}
+		return mobileCamera;
+	}
+
+
+	public function addPauseButton():funkin.mobile.MobileButton
+	{
+		if (mobilePauseButton == null)
+			add(mobilePauseButton = funkin.mobile.MobileButton.createPause(createMobileCamera()));
+		return mobilePauseButton;
+	}
+
+	function removeMobileCamera()
+	{
+		if (mobileCamera != null && FlxG.cameras != null && FlxG.cameras.list.contains(mobileCamera))
+			FlxG.cameras.remove(mobileCamera, true);
+		mobileCamera = null;
+	}
+
 	public override function destroy() {
 		super.destroy();
+		mobilePauseButton = null;
+		removeMobileCamera();
 		call("destroy");
 		stateScripts = FlxDestroyUtil.destroy(stateScripts);
 	}

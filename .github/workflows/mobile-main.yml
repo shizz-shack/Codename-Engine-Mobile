@@ -1,0 +1,206 @@
+name: CNE 1.1.0 Mobile
+
+on:
+  push:
+    branches: [main, mobile-1.1.0]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Platform
+        required: true
+        type: choice
+        default: Both
+        options:
+          - Android
+          - iOS
+          - Both
+          - Check
+      ios_host:
+        description: Mac for iOS builds
+        type: choice
+        default: Intel
+        options:
+          - Intel
+          - ARM64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cne-mobile-${{ github.ref }}-${{ inputs.target || 'Both' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON((github.event_name == 'push' || inputs.target == 'Both') && '["Android","iOS"]' || format('["{0}"]', inputs.target)) }}
+    runs-on: ${{ matrix.platform == 'iOS' && (inputs.ios_host == 'ARM64' && 'macos-26' || 'macos-26-intel') || 'ubuntu-24.04' }}
+    timeout-minutes: 180
+    env:
+      HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcpp_cache
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Project
+        run: |
+          bash building/mobile/clean.sh
+          python3 building/mobile/check_build.py
+          test -s art/icons/icon.png
+          test -s source/funkin/game/Countdown.hx
+          test -s source/funkin/backend/scripting/events/character/CharacterChangeEvent.hx
+          grep -q 'CURRENT_API_VERSION:Int = 4' source/funkin/backend/system/Flags.hx
+          test ! -d source/funkin/editors
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            echo "HXCPP_COMPILE_THREADS=$(nproc)" >> "$GITHUB_ENV"
+          else
+            echo "HXCPP_COMPILE_THREADS=$(sysctl -n hw.logicalcpu)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Haxe
+        uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: 4.3.7
+
+      - name: Java
+        if: matrix.platform == 'Android'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            building/mobile/git.json
+            project.xml
+
+      - name: SDK
+        if: matrix.platform == 'Android'
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0 ndk;27.2.12479018'
+          accept-android-sdk-licenses: false
+
+      - name: Verify SDK
+        if: matrix.platform == 'Android'
+        run: |
+          sdk="${ANDROID_HOME:?Missing ANDROID_HOME}"
+          for tool in platforms/android-37.0/android.jar build-tools/37.0.0/zipalign build-tools/37.0.0/apksigner ndk/27.2.12479018/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++; do
+            if [[ ! -f "$sdk/$tool" ]]; then
+              echo "::error::Missing $sdk/$tool"
+              exit 1
+            fi
+          done
+          mkdir -p "$HOME/.gradle"
+          echo "org.gradle.jvmargs=-Xmx4g" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          if [[ "${{ matrix.platform }}" == Android ]]; then
+            sudo apt-get install -y -qq \
+              libegl1-mesa-dev libgl1-mesa-dev libibus-1.0-dev libdbus-1-dev libdecor-0-dev libudev-dev libgbm-dev libdrm-dev \
+              libpng-dev libturbojpeg-dev libvorbis-dev libopenal-dev libsdl2-dev libglu1-mesa-dev libmbedtls-dev libuv1-dev libsqlite3-dev \
+              libx11-dev libxext-dev libxfixes-dev libxi-dev libxinerama-dev libxkbcommon-dev libxcursor-dev libxrandr-dev libxss-dev libxt-dev libxtst-dev libxv-dev libxxf86vm-dev \
+              libpulse-dev libasound2-dev libpipewire-0.3-dev libwayland-dev libwayland-bin wayland-protocols
+          fi
+
+      - name: Libraries
+        run: python3 building/mobile/deps.py
+
+      - name: Android Gradle
+        if: matrix.platform == 'Android'
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat > "$HOME/.gradle/init.d/mobile.gradle" <<'GRADLE'
+          gradle.beforeProject { project ->
+              [project.buildscript.repositories, project.repositories].each { repos ->
+                  repos.google()
+                  repos.maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+          }
+          GRADLE
+
+      - name: Controls
+        run: haxe -cp source -cp building/mobile --run TestLayout
+
+      - name: HScript
+        run: haxe -cp building/mobile -lib hscript-improved -D hscriptPos -D CUSTOM_CLASSES -D HSCRIPT_ABSTRACT_SUPPORT --run TestScripts
+
+      - name: iOS feedback
+        if: matrix.platform == 'iOS'
+        run: |
+          xcrun --sdk iphoneos clang++ -x objective-c++ -std=c++17 -fblocks -fobjc-arc \
+            -target arm64-apple-ios13.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" \
+            -fsyntax-only source/mobile/Feedback.mm
+
+      - name: Shaders
+        if: runner.os == 'Linux'
+        run: |
+          extra=()
+          if [[ -d shader-tests ]]; then
+            while IFS= read -r -d '' file; do extra+=("$file"); done < <(find shader-tests -name '*.frag' -print0)
+          fi
+          python3 building/mobile/shadercheck.py "${extra[@]}"
+
+      - name: Check Haxe
+        if: matrix.platform == 'Check'
+        run: |
+          for platform in android ios; do
+            haxelib run lime display "$platform" -release -nocffi > "$RUNNER_TEMP/$platform.hxml"
+            grep -q '^-D mobile' "$RUNNER_TEMP/$platform.hxml"
+            haxe "$RUNNER_TEMP/$platform.hxml"
+          done
+
+      - name: Lime
+        if: matrix.platform != 'Check'
+        run: bash building/mobile/rebuild.sh "${{ matrix.platform == 'Android' && 'android' || 'ios' }}"
+
+      - name: Compile
+        if: matrix.platform != 'Check'
+        run: |
+          if [[ "${{ matrix.platform }}" == Android ]]; then
+            export ANDROID_GRADLE_TASK=assembleRelease
+            log="$RUNNER_TEMP/android-build.log"
+            if ! haxelib run lime build android -release -arm64 2>&1 | tee "$log"; then
+              grep -Eqi 'status code 429|429 Too Many Requests' "$log" || exit 1
+              echo "::warning::HTTP 429. Retrying Gradle in 60 seconds."
+              sleep 60
+              (cd export/release/android/bin && ./gradlew assembleRelease --warning-mode=none --no-problems-report)
+            fi
+            test -n "$(find export/release/android/bin/app/build/outputs/apk/release -name '*.apk' -print -quit)"
+          else
+            echo "CONFIGURATION_BUILD_DIR = $RUNNER_TEMP/cne-products/Release-iphoneos" > "$RUNNER_TEMP/cne.xcconfig"
+            export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/cne.xcconfig"
+            haxelib run lime build ios -release -arm64 -nosign
+          fi
+
+      - name: APK
+        if: matrix.platform == 'Android'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash building/mobile/apk.sh
+
+      - name: IPA
+        if: matrix.platform == 'iOS'
+        run: bash building/mobile/ipa.sh
+
+      - name: Upload
+        if: matrix.platform != 'Check'
+        uses: actions/upload-artifact@v7
+        with:
+          path: result/${{ matrix.platform == 'Android' && 'CNE-1.1.0-Android-arm64.apk' || 'CNE-1.1.0-iOS-unsigned.ipa' }}
+          archive: false
+          if-no-files-found: error

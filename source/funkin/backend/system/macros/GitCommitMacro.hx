@@ -6,7 +6,7 @@ import sys.io.Process;
 
 class GitCommitMacro {
 	/**
-	 * This is only here for latest release tags, modify this only when changing repository links 
+	 * This is only here for latest release tags, modify this only when changing repository links
 	 */
 	inline public static var __GITHUB_URL:String = "https://github.com/CodenameCrew/CodenameEngine.git";
 	/**
@@ -195,7 +195,7 @@ class GitCommitMacro {
 			try { output = process.stdout.readLine().toString(); } catch(e) {}
 
 			if (process.exitCode() != 0) throw "Failed to check current branch";
-			
+
 			return macro $v{output != ""};
 		} catch(e) { trace('Failed to check for Uncommited Changes: $e'); }
 		return macro $v{false}

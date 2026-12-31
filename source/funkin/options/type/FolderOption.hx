@@ -15,7 +15,7 @@ class FolderOption extends TextOption {
 		__text.color = editorFlashColor = 0xFFFFAA44;
 		__text.x = 100;
 
-		iconSpr = new FlxSprite().loadGraphic(Paths.image("editors/folder"));
+		iconSpr = new FlxSprite().makeGraphic(24, 24, 0xFFFFFFFF);
 		iconSpr.setPosition(90 - iconSpr.width, (__text.height - iconSpr.height) / 2);
 		iconSpr.scale.set(1.4, 1.4);
 		iconSpr.updateHitbox();

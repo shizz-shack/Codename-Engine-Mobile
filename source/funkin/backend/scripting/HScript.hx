@@ -40,7 +40,11 @@ class HScript extends Script {
 	public override function onCreate(path:String) {
 		super.onCreate(path);
 
+		#if (mobile && FLX_KEYBOARD)
+		interp = new funkin.mobile.MobileInterp();
+		#else
 		interp = new Interp();
+		#end
 
 		try {
 			if(Assets.exists(rawPath)) code = Assets.getText(rawPath);
@@ -150,7 +154,7 @@ class HScript extends Script {
 		// load files
 		for(f in Paths.getFolderContent(dir, false)) {
 			for (i in hxExts)
-				if (f.endsWith('.$i')) {
+				if (f.toLowerCase().endsWith('.$i')) {
 					final path = 'assets/${formatDirectory(dir)}$f';
 					final origin = (relDir.length > 0 ? '$relDir/' : '') + f;
 
@@ -184,6 +188,8 @@ class HScript extends Script {
 			if (err.startsWith(fn)) err = err.substr(fn.length);
 		}
 
+		if (!funkin.backend.system.modules.AntiCrash.onScriptError(this, err))
+			return;
 		Logs.traceColored([
 			Logs.logText(fn, GREEN),
 			Logs.logText(err, RED)

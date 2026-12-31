@@ -69,5 +69,16 @@ class ArrayOption extends TextOption {
 		if (changedCallback != null) changedCallback(options[currentSelection]);
 	}
 
-	override function select() {}
+	override function select() {
+		#if mobile
+		if (!funkin.mobile.TouchUtil.tapped || locked) return;
+		if (funkin.mobile.TouchUtil.tappedOn(__selectionText)) {
+			var direction = funkin.mobile.TouchUtil.tappedLeftHalf(__selectionText) ? -1 : 1;
+			if (currentSelection == 0) direction = 1;
+			else if (currentSelection == options.length - 1) direction = -1;
+			changeSelection(direction);
+		} else if (options.length > 1)
+			changeSelection(currentSelection == options.length - 1 ? -currentSelection : 1);
+		#end
+	}
 }

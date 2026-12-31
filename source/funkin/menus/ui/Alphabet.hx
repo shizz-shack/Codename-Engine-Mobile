@@ -124,8 +124,6 @@ enum abstract AdvanceMode(ByteUInt) from ByteUInt to ByteUInt {
 	var CALCULATED;
 }
 
-@:allow(funkin.editors.alphabet.AlphabetEditor)
-@:allow(funkin.editors.alphabet.AlphabetMainDataScreen)
 class Alphabet extends FlxSprite {
 	public var effects:Array<RegionEffect> = [];
 	var __renderData:AlphabetRenderData;

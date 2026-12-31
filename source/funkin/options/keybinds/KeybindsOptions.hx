@@ -140,10 +140,6 @@ class KeybindsOptions extends MusicBeatSubstate {
 			devModeOnly: true,
 			settings: [
 				{
-					name: "developer.devMenus",
-					control: 'DEV_ACCESS'
-				},
-				{
 					name: "developer.openConsole",
 					control: 'DEV_CONSOLE'
 				},

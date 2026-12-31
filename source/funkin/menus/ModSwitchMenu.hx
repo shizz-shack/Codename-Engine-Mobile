@@ -7,6 +7,7 @@ import flixel.math.FlxPoint;
 import funkin.backend.system.framerate.Framerate;
 import funkin.backend.assets.ModsFolder;
 import funkin.backend.FunkinText;
+import funkin.mobile.TouchUtil;
 import haxe.io.Path;
 import sys.FileSystem;
 
@@ -137,7 +138,7 @@ class ModSwitchMenu extends MusicBeatSubstate {
 		desc = new FunkinText(4, title.y + title.height, FlxG.width - 8, getDescription(modConf[curSelected]), 16);
 		add(desc);
 
-		keyInfo = new FunkinText(FlxG.width - 4, title.y + title.height * 0.5, 0, '[${CoolUtil.keyToString(Options.SOLO_CHANGE_MODE[0])}] >>>', 24);
+		keyInfo = new FunkinText(FlxG.width - 4, title.y + title.height * 0.5, 0, #if mobile 'Addons >>>' #else '[${CoolUtil.keyToString(Options.SOLO_CHANGE_MODE[0])}] >>>' #end, 24);
 		keyInfo.x -= keyInfo.width;
 		keyInfo.y -= keyInfo.height * 0.5;
 		keyInfo.visible = addons.length > 0;
@@ -160,7 +161,11 @@ class ModSwitchMenu extends MusicBeatSubstate {
 			targetFramerateY = ((desc.text != "") ? desc.y + desc.height : title.y + title.height);
 		Framerate.offset.y = CoolUtil.fpsLerp(Framerate.offset.y, targetFramerateY, 0.35);
 
-		var scrollChange = (controls.DOWN_P ? 1 : 0) + (controls.UP_P ? -1 : 0) - FlxG.mouse.wheel;
+		if (keyInfo.visible && TouchUtil.tappedOn(keyInfo, subCam)) {
+			toggleTab(false);
+			return;
+		}
+		var scrollChange = (controls.DOWN_P ? 1 : 0) + (controls.UP_P ? -1 : 0) - FlxG.mouse.wheel + TouchUtil.verticalScroll;
 		(inAddons ? addonControls : regularControls)(scrollChange);
 
 		for (i => check in addonChecks.members) {
@@ -186,7 +191,18 @@ class ModSwitchMenu extends MusicBeatSubstate {
 	function regularControls(scrollChange:Int) {
 		changeSelection(scrollChange);
 
-		if (controls.ACCEPT) {
+		var touchAccept = false;
+		if (TouchUtil.tapped) {
+			for (index => item in alphabets.members) {
+				if (item != null && TouchUtil.overlaps(item, subCam)) {
+					if (index != curSelected) changeSelection(index - curSelected);
+					else touchAccept = true;
+					break;
+				}
+			}
+		}
+
+		if (controls.ACCEPT || touchAccept) {
 			var newAddonsOff:Array<String> = [];
 			for (i => isOff in queuedAddonsOff) {
 				if (isOff)
@@ -196,18 +212,30 @@ class ModSwitchMenu extends MusicBeatSubstate {
 
 			ModsFolder.switchMod(mods[curSelected]);
 			close();
+			return;
 		}
 
-		if (controls.BACK) {
+		if (controls.BACK || mobileBackPressed) {
 			close();
 			Framerate.offset.y = 0;
-		} else if (controls.CHANGE_MODE && addons.length > 0)
+		} else if ((controls.CHANGE_MODE || TouchUtil.swipeLeft) && addons.length > 0)
 			toggleTab(false);
 	}
 	function addonControls(scrollChange:Int) {
 		changeAddon(scrollChange);
 
-		if (controls.ACCEPT) {
+		var touchToggle = false;
+		if (TouchUtil.tapped) {
+			for (index => item in addonObjs.members) {
+				if (item != null && (TouchUtil.overlaps(item, subCam) || TouchUtil.overlaps(addonChecks.members[index], subCam))) {
+					if (index != curAddon) changeAddon(index - curAddon);
+					touchToggle = true;
+					break;
+				}
+			}
+		}
+
+		if (controls.ACCEPT || touchToggle) {
 			queuedAddonsOff[curAddon] = !queuedAddonsOff[curAddon];
 			addonChecks.members[curAddon].animation.play(queuedAddonsOff[curAddon] ? "unchecking" : "checking", true);
 
@@ -215,8 +243,8 @@ class ModSwitchMenu extends MusicBeatSubstate {
 			CoolUtil.playMenuSFX(queuedAddonsOff[curAddon] ? UNCHECKED : CHECKED);
 		}
 
-		if (controls.CHANGE_MODE || controls.BACK)
-			toggleTab(controls.BACK);
+		if (controls.CHANGE_MODE || controls.BACK || mobileBackPressed || TouchUtil.swipeRight)
+			toggleTab(controls.BACK || mobileBackPressed);
 	}
 
 	public function changeSelection(change:Int, force:Bool = false) {
@@ -224,7 +252,7 @@ class ModSwitchMenu extends MusicBeatSubstate {
 
 		curSelected = FlxMath.wrap(curSelected + change, 0, alphabets.length - 1);
 
-		CoolUtil.playMenuSFX(SCROLL, 0.7);
+		if (!force) CoolUtil.playMenuSFX(SCROLL, 0.7);
 
 		for(k => alphabet in alphabets.members) {
 			alphabet.alpha = 0.6;
@@ -270,8 +298,12 @@ class ModSwitchMenu extends MusicBeatSubstate {
 			desc.text = getDescription(modConf[curSelected]);
 		}
 
+		#if mobile
+		keyInfo.text = inAddons ? "<<< Mods" : "Addons >>>";
+		#else
 		keyInfo.text = '[${CoolUtil.keyToString(Options.SOLO_CHANGE_MODE[0])}]';
 		keyInfo.text = inAddons ? "<<< " + keyInfo.text : keyInfo.text + " >>>";
+		#end
 		CoolUtil.playMenuSFX(playCancel ? CANCEL : SCROLL, 0.7);
 	}
 

@@ -529,13 +529,21 @@ final class CoolUtil
 	 * @param volume At which volume it should play
 	 */
 	@:noUsing public static inline function playMenuSFX(menuSFX:CoolSfx = SCROLL, volume:Float = 1):FlxSound {
+		#if mobile
+		switch (menuSFX) {
+			case CONFIRM: funkin.mobile.Haptics.confirm();
+			case CANCEL: funkin.mobile.Haptics.light();
+			case WARNING: funkin.mobile.Haptics.medium();
+			default: funkin.mobile.Haptics.select();
+		}
+		#end
 		return FlxG.sound.play(Paths.sound(switch(menuSFX) {
 			case CONFIRM:	Flags.DEFAULT_MENU_CONFIRM_SOUND;
 			case CANCEL:	Flags.DEFAULT_MENU_CANCEL_SOUND;
 			case SCROLL:	Flags.DEFAULT_MENU_SCROLL_SOUND;
-			case CHECKED:	Flags.DEFAULT_EDITOR_CHECKBOXCHECKED_SOUND;
-			case UNCHECKED:	Flags.DEFAULT_EDITOR_CHECKBOXUNCHECKED_SOUND;
-			case WARNING:	Flags.DEFAULT_EDITOR_WARNING_SOUND;
+			case CHECKED:	Flags.DEFAULT_MENU_CONFIRM_SOUND;
+			case UNCHECKED:	Flags.DEFAULT_MENU_CANCEL_SOUND;
+			case WARNING:	Flags.DEFAULT_MENU_CANCEL_SOUND;
 			default: 		Flags.DEFAULT_MENU_SCROLL_SOUND;
 		}), volume * Options.volumeSFX);
 	}

@@ -55,16 +55,30 @@ class SliderOption extends TextOption implements ITreeFloatOption {
 
 	override function update(elapsed:Float) {
 		if (slider.selected = selected && !locked) {
-			if (__mouseControl && FlxG.mouse.justReleased) __mouseControl = false;
-			else if (FlxG.mouse.justPressed) __mouseControl = slider.overlapsPoint(FlxG.mouse.getPosition(@:privateAccess flixel.input.FlxPointer._cachedPoint), true);
+			#if (mobile && FLX_TOUCH)
+			var touch = funkin.mobile.TouchUtil.currentTouch();
+			if (touch != null) {
+				if (funkin.mobile.TouchUtil.justPressed)
+					__mouseControl = funkin.mobile.TouchUtil.overlaps(slider, camera);
+				if (__mouseControl) {
+					var pos = touch.getViewPosition(camera);
+					applyPosition(pos.x);
+					pos.put();
+				}
+				if (touch.justReleased) __mouseControl = false;
+			} else
+			#end
+			{
+				if (__mouseControl && FlxG.mouse.justReleased) __mouseControl = false;
+				else if (FlxG.mouse.justPressed) __mouseControl = slider.overlapsPoint(FlxG.mouse.getPosition(@:privateAccess flixel.input.FlxPointer._cachedPoint), true);
 
-			if (__mouseControl) {
-				var p = @:privateAccess flixel.input.FlxPointer._cachedPoint;
-				if (!FlxG.mouse.justPressed) FlxG.mouse.getPosition(p);
-				p.subtractPoint(camera.scroll);
+				if (__mouseControl) {
+					var p = @:privateAccess flixel.input.FlxPointer._cachedPoint;
+					if (!FlxG.mouse.justPressed) FlxG.mouse.getPosition(p);
+					p.subtractPoint(camera.scroll);
 
-				slider.getScreenPosition(_point, camera);
-				changeValue((FlxMath.remapToRange(p.x - _point.x, 0, slider.width, min, max) - currentValue) / step);
+					applyPosition(p.x);
+				}
 			}
 		}
 		else
@@ -84,5 +98,19 @@ class SliderOption extends TextOption implements ITreeFloatOption {
 		if (changedCallback != null) changedCallback(currentValue);
 	}
 
-	override function select() {}
+	function applyPosition(px:Float) {
+		if (step == 0 || slider.width <= 0) return;
+		slider.getScreenPosition(_point, camera);
+		changeValue((FlxMath.remapToRange(px - _point.x, 0, slider.width, min, max) - currentValue) / step);
+	}
+
+	override function select() {
+		#if mobile
+		if (funkin.mobile.TouchUtil.tappedOn(slider, camera)) {
+			var pos = funkin.mobile.TouchUtil.getPointer().getViewPosition(camera);
+			applyPosition(pos.x);
+			pos.put();
+		}
+		#end
+	}
 }

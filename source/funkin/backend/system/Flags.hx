@@ -233,7 +233,7 @@ class Flags {
 	// Resume Cutscene -> pause.resumeCutscene
 	// Skip Cutscene -> pause.skipCutscene
 	// Restart Cutscene -> pause.restartCutscene
-	public static var DEFAULT_PAUSE_ITEMS:Array<String> = ['Resume', 'Restart Song', 'Change Controls', 'Change Options', 'Exit to menu', "Exit to charter"];
+	public static var DEFAULT_PAUSE_ITEMS:Array<String> = ['Resume', 'Restart Song', 'Change Controls', 'Change Options', 'Exit to menu'];
 	public static var DEFAULT_CUTSCENE_PAUSE_ITEMS:Array<String> = ['Resume Cutscene', 'Skip Cutscene', 'Restart Cutscene', 'Exit to menu'];
 	public static var DEFAULT_GITAROO:Bool = false;
 	public static var GITAROO_CHANCE:Float = 0.1;
@@ -272,7 +272,7 @@ class Flags {
 	public static var UNDO_PREFIX:String = "* ";
 	public static var JSON_PRETTY_PRINT:String = "\t";
 
-	public static var DISABLE_EDITORS:Bool = false;
+	public static var DISABLE_EDITORS:Bool = true;
 	public static var DISABLE_WARNING_SCREEN:Bool = true;
 	public static var DISABLE_TRANSITIONS:Bool = false;
 	public static var DISABLE_LANGUAGES:Bool = false;
@@ -290,7 +290,6 @@ class Flags {
 	public static var DEFAULT_SOUNDTRAY_SCRIPT:String = "data/soundTray";
 
 	public static var URL_WIKI:String = "https://codename-engine.com/";
-	public static var URL_EDITOR_FALLBACK:String = "https://www.youtube.com/watch?v=9Youam7GYdQ";
 	public static var URL_FNF_ITCH:String = "https://ninja-muffin24.itch.io/funkin";
 
 	/**
@@ -310,37 +309,6 @@ class Flags {
 	public static var DEFAULT_MENU_CANCEL_SOUND:String = "menu/cancel";
 	public static var DEFAULT_MENU_VOLUME_SOUND:String = "menu/volume";
 
-	public static var DEFAULT_EDITOR_CHECKBOXCHECKED_SOUND:String = "editors/checkboxChecked";
-	public static var DEFAULT_EDITOR_CHECKBOXUNCHECKED_SOUND:String = "editors/checkboxUnchecked";
-	public static var DEFAULT_EDITOR_WARNING_SOUND:String = "editors/warningMenu";
-	public static var DEFAULT_EDITOR_AUTOSAVE_SOUND:String = "editors/autosave";
-	public static var DEFAULT_EDITOR_BUTTONCLICK_SOUND:String = "editors/buttonClick";
-	public static var DEFAULT_EDITOR_CLICK_SOUND:String = "editors/click";
-	public static var DEFAULT_EDITOR_COPY_SOUND:String = "editors/copy";
-	public static var DEFAULT_EDITOR_CUT_SOUND:String = "editors/cut";
-	public static var DEFAULT_EDITOR_DELETE_SOUND:String = "editors/delete";
-	public static var DEFAULT_EDITOR_OFFSETDRAG_SOUND:String = "editors/offsetDrag";
-	public static var DEFAULT_EDITOR_PASTE_SOUND:String = "editors/paste";
-	public static var DEFAULT_EDITOR_REDO_SOUND:String = "editors/redo";
-	public static var DEFAULT_EDITOR_SAVE_SOUND:String = "editors/save";
-	public static var DEFAULT_EDITOR_TEXTREMOVE_SOUND:String= "editors/textRemove";
-	public static var DEFAULT_EDITOR_TEXTTYPE_SOUND:String = "editors/textType";
-	public static var DEFAULT_EDITOR_UNDO_SOUND:String = "editors/undo";
-	public static var DEFAULT_EDITOR_WINDOWAPPEAR_SOUND:String = "editors/windowAppear";
-	public static var DEFAULT_EDITOR_WINDOWCLOSE_SOUND:String = "editors/windowClose";
-	public static var DEFAULT_EDITOR_DROPDOWNAPPEAR_SOUND:String = "editors/dropdownAppear";
-	public static var DEFAULT_CHARTER_HITSOUND_SOUND:String = "editors/charter/hitsound";
-	public static var DEFAULT_CHARTER_METRONOME_SOUND:String = "editors/charter/metronome";
-	public static var DEFAULT_CHARTER_NOTEDELETE_SOUND:String = "editors/charter/noteDelete";
-	public static var DEFAULT_CHARTER_NOTEPLACE_SOUND:String = "editors/charter/notePlace";
-	public static var DEFAULT_CHARTER_SCROLL_SOUND:String = "editors/charter/scroll";
-	public static var DEFAULT_CHARTER_SNAPPINGCHANGE_SOUND:String = "editors/charter/snappingChange";
-	public static var DEFAULT_CHARTER_STRUMLOCK_SOUND:String = "editors/charter/strumLock";
-	public static var DEFAULT_CHARTER_STRUMUNLOCK_SOUND:String = "editors/charter/strumUnlock";
-	public static var DEFAULT_CHARTER_SUSTAINADD_SOUND:String = "editors/charter/sustainAdd";
-	public static var DEFAULT_CHARTER_SUSTAINDELETE_SOUND:String = "editors/charter/sustainDelete";
-	public static var DEFAULT_CHARACTER_GHOSTDISABLE_SOUND:String = "editors/character/ghostDisable";
-	public static var DEFAULT_CHARACTER_GHOSTENABLE_SOUND:String = "editors/character/ghostEnable";
 
 	@:lazy public static var DEFAULT_GLSL_VERSION:String = null;
 	public static var FUNKIN_SHADER_CODE_PREFIX:String = "";

@@ -29,7 +29,7 @@ class FileDownloaderURL extends URLLoader {
 	override public function new(format:URLLoaderDataFormat = BINARY) {
 		super();
 		this.dataFormat = format;
-	
+
 		this.addEventListener(Event.OPEN, (e) -> {
 			this.progress.step = DOWNLOADING;
 			this.onStart.dispatch(this.progress);
@@ -84,4 +84,3 @@ enum abstract DownloadStep(Int) {
 	var DOWNLOADING = 1;
 	var COMPLETE = 2;
 }
-

@@ -114,7 +114,7 @@ class GlobalScript {
 		while (folders.length > 0) {
 			var folder = folders.shift();
 			for (file in Paths.getFolderContent(folder, true)) {
-				if (!Script.scriptExtensions.contains(haxe.io.Path.extension(file)) || haxe.io.Path.withoutDirectory(file).startsWith("LIB_")) continue;
+				if (!Script.scriptExtensions.contains(haxe.io.Path.extension(file).toLowerCase()) || haxe.io.Path.withoutDirectory(file).startsWith("LIB_")) continue;
 				var script = Script.create(Paths.script(file));
 				if (script is DummyScript) continue;
 				scripts.add(script);

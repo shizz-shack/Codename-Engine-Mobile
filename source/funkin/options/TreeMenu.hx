@@ -6,7 +6,6 @@ import flixel.util.FlxColor;
 import flixel.util.FlxSignal;
 import funkin.backend.FunkinText;
 import funkin.backend.system.framerate.Framerate;
-import funkin.editors.ui.UIState;
 
 interface ITreeOption {
 	var desc:String;
@@ -20,7 +19,7 @@ interface ITreeFloatOption extends ITreeOption {
 	function changeValue(change:Float):Void;
 }
 
-class TreeMenu extends UIState {
+class TreeMenu extends MusicBeatState {
 	public var onMenuClosed:FlxTypedSignal<TreeMenuScreen->Void> = new FlxTypedSignal();
 	public var onMenuChanged:FlxTypedSignal<TreeMenuScreen->Void> = new FlxTypedSignal();
 
@@ -243,7 +242,12 @@ class TreeMenu extends UIState {
 
 	override function onResize(width:Int, height:Int) {
 		super.onResize(width, height);
-		if (!UIState.resolutionAware) return;
+		#if mobile
+		width = FlxG.width;
+		height = FlxG.height;
+		#else
+		if (width <= 0 || height <= 0) return;
+		#end
 
 		if (width < FlxG.initialWidth || height < FlxG.initialHeight) {
 			width = FlxG.initialWidth;

@@ -17,7 +17,6 @@ import funkin.backend.system.framerate.Framerate;
 import funkin.backend.system.framerate.SystemInfo;
 import funkin.backend.system.modules.*;
 import funkin.backend.utils.ThreadUtil;
-import funkin.editors.SaveWarning;
 import funkin.options.PlayerSettings;
 import openfl.Assets;
 import openfl.Lib;
@@ -26,10 +25,6 @@ import openfl.text.TextFormat;
 import openfl.utils.AssetLibrary;
 import sys.FileSystem;
 import sys.io.File;
-#if android
-import extension.androidtools.content.Context;
-import extension.androidtools.os.Build;
-#end
 
 #if IMGUI_ENABLED
 import lime.tools.imgui.ImGuiFlags;
@@ -47,10 +42,9 @@ class Main extends Sprite
 	public static var goToSong:String = null;
 	public static var goToDifficulty:String = null;
 	public static var goToVariation:String = null;
-	public static var goToCharter:Bool = false;
 
 	public static var scaleMode:FunkinRatioScaleMode;
-	#if !mobile
+	#if !web
 	public static var framerateSprite:Framerate;
 	#end
 
@@ -96,7 +90,7 @@ class Main extends Sprite
 		FakeCamera.instance = new FakeCamera();
 		FakeCallCamera.instance = new FakeCallCamera();
 
-		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
+		addChild(game = new FunkinGame(gameWidth, gameHeight, #if mobile funkin.mobile.CopyState.getStartState() #else MainState #end, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
 		#if HXCPP_GC_YIELDPOINT
 		// Basically asks Garbage Collector to run during idle pause instead of every allocations.
@@ -111,9 +105,13 @@ class Main extends Sprite
 		}, false, 100000);
 		#end
 
-		#if (!mobile && !web)
+		#if !web
 		addChild(framerateSprite = new Framerate());
 		SystemInfo.init();
+		#end
+
+		#if mobile
+		initMobile();
 		#end
 	}
 
@@ -135,7 +133,6 @@ class Main extends Sprite
 
 	public static function loadGameSettings() {
 		WindowUtils.init();
-		SaveWarning.init();
 		MemoryUtil.init();
 		FunkinCache.init();
 		Paths.assetsTree = new AssetsLibraryList();
@@ -144,6 +141,10 @@ class Main extends Sprite
 
 		hscript.Interp.importRedirects = funkin.backend.scripting.Script.getDefaultImportRedirects();
 
+		funkin.mobile.TouchUtil.init();
+		#if mobile
+		funkin.mobile.MobileControls.init();
+		#end
 		#if GLOBAL_SCRIPT
 		funkin.backend.scripting.GlobalScript.init();
 		#end
@@ -155,6 +156,11 @@ class Main extends Sprite
 
 		funkin.options.PlayerSettings.init();
 		Options.load();
+		#if mobile
+		Framerate.debugMode = Options.fpsCounter ? 1 : 0;
+		#end
+		funkin.backend.system.modules.AntiCrash.init();
+		funkin.backend.utils.ScreenUtil.init();
 
 		game.focusLostFramerate = 30;
 		FlxG.fixedTimestep = false;
@@ -164,12 +170,20 @@ class Main extends Sprite
 
 		Conductor.init();
 		EventManager.init();
+		#if mobile
+		funkin.mobile.ExternalInput.init();
+		#end
 		FlxG.signals.focusGained.add(onFocus);
 		FlxG.signals.preStateSwitch.add(onStateSwitch);
 		FlxG.signals.postStateSwitch.add(onStateSwitchPost);
 		FlxG.signals.postUpdate.add(onUpdate);
 
+		#if mobile
+		FlxG.mouse.useSystemCursor = false;
+		FlxG.mouse.visible = false;
+		#else
 		FlxG.mouse.useSystemCursor = true;
+		#end
 		#if DARK_MODE_WINDOW
 		if(funkin.backend.utils.NativeAPI.hasVersion("Windows 10")) funkin.backend.utils.NativeAPI.redrawWindowHeader();
 		#end
@@ -182,9 +196,143 @@ class Main extends Sprite
 		ModsFolder.switchMod(modToLoad.getDefault(Options.lastLoadedMod));
 		#end
 
+		#if UPDATE_CHECKING
 		funkin.backend.system.updating.UpdateUtil.init();
+		#end
 		initTransition();
 	}
+
+	#if mobile
+	function initMobile() {
+		FlxG.signals.preStateCreate.add((state) -> {
+			if (state != null) Logs.trace('Creating state: ' + Type.getClassName(Type.getClass(state)), VERBOSE);
+		});
+		applyImmersive();
+		updateMobileFramerateScale();
+		Lib.current.stage.addEventListener(openfl.events.Event.RESIZE, (_) -> updateMobileFramerateScale());
+		Lib.current.stage.addEventListener(openfl.events.MouseEvent.MOUSE_DOWN, (_) -> recoverFocus());
+		Lib.current.stage.addEventListener(openfl.events.Event.ACTIVATE, (_) -> {
+			recoverFocus();
+			scheduleScreenRefresh();
+		});
+		FlxG.signals.focusGained.add(scheduleScreenRefresh);
+		FlxG.signals.postUpdate.add(checkScreenSize);
+	}
+
+	public static var safeInsetLeft:Float = 0;
+	public static var safeInsetTop:Float = 0;
+	public static var safeInsetRight:Float = 0;
+	public static var safeInsetBottom:Float = 0;
+	public static var framerateBaseScale:Float = 1;
+
+	static function updateSafeInsets() {
+		safeInsetLeft = safeInsetRight = safeInsetTop = safeInsetBottom = 0;
+		#if ios
+		var stage = Lib.current.stage;
+		if (stage != null) {
+			safeInsetLeft = funkin.mobile.Haptics.safeInset(0) * stage.stageWidth;
+			safeInsetTop = funkin.mobile.Haptics.safeInset(1) * stage.stageHeight;
+			safeInsetRight = funkin.mobile.Haptics.safeInset(2) * stage.stageWidth;
+			safeInsetBottom = funkin.mobile.Haptics.safeInset(3) * stage.stageHeight;
+		}
+		#elseif android
+		try {
+			var info = androidmanager.view.Window.info;
+			var cutout = info != null ? info.displayCutout : null;
+			if (cutout == null) return;
+			safeInsetLeft = Math.max(0, cutout.left);
+			safeInsetTop = Math.max(0, cutout.top);
+			safeInsetRight = Math.max(0, cutout.right);
+			safeInsetBottom = Math.max(0, cutout.bottom);
+		} catch (_:Dynamic) {}
+		#end
+	}
+
+	static function updateMobileFramerateScale() {
+		updateSafeInsets();
+		if (framerateSprite == null || Lib.current.stage == null) return;
+		Framerate.offset.x = 0;
+		var gameScale:Float = FlxG.scaleMode != null ? FlxG.scaleMode.scale.y : Lib.current.stage.stageHeight / 720;
+		if (gameScale <= 0 || Math.isNaN(gameScale)) gameScale = 1;
+		framerateBaseScale = FlxMath.bound(gameScale * 0.8, 0.6, 2.4);
+		framerateSprite.scaleX = framerateSprite.scaleY = framerateBaseScale;
+	}
+
+	static function applyImmersive() {
+		#if android
+		try {
+			androidmanager.view.Window.setLayoutInCutout(true);
+			androidmanager.view.Window.immersive = true;
+		} catch (_:Dynamic) {}
+		#end
+	}
+
+	static function scheduleScreenRefresh() {
+		applyImmersive();
+		refreshScreen();
+		for (delay in [100, 300, 800, 1500])
+			haxe.Timer.delay(refreshScreen, delay);
+	}
+
+	static function syncNativeWindowSize():Bool @:privateAccess {
+		#if lime_cffi
+		var window = lime.app.Application.current != null ? lime.app.Application.current.window : null;
+		if (window == null || window.__backend == null || window.__backend.handle == null) return false;
+		try {
+			var handle = window.__backend.handle;
+			var width:Int = lime._internal.backend.native.NativeCFFI.lime_window_get_width(handle);
+			var height:Int = lime._internal.backend.native.NativeCFFI.lime_window_get_height(handle);
+			var scale:Float = lime._internal.backend.native.NativeCFFI.lime_window_get_scale(handle);
+			if (width <= 0 || height <= 0) return false;
+			var changed = width != window.__width || height != window.__height || (scale > 0 && scale != window.__scale);
+			if (!changed) return false;
+			Logs.trace('[Screen] Window size was ${window.__width}x${window.__height}@${window.__scale}, actual ${width}x${height}@${scale}', WARNING);
+			window.__width = width;
+			window.__height = height;
+			if (scale > 0) window.__scale = scale;
+			window.onResize.dispatch(width, height);
+			return true;
+		} catch (_:Dynamic) {}
+		#end
+		return false;
+	}
+
+	static var screenCheckTimer:Float = 0;
+
+	static function refreshScreen() @:privateAccess {
+		var stage = Lib.current.stage;
+		if (stage == null || stage.window == null) return;
+		try {
+			syncNativeWindowSize();
+			stage.__resize();
+			if (FlxG.game != null) FlxG.game.onResize(null);
+			updateMobileFramerateScale();
+		} catch (_:Dynamic) {}
+	}
+
+	static function checkScreenSize() {
+		var stage = Lib.current.stage;
+		if (stage == null || FlxG.scaleMode == null) return;
+		screenCheckTimer += FlxG.elapsed;
+		if (screenCheckTimer >= 0.5) {
+			screenCheckTimer = 0;
+			if (syncNativeWindowSize()) {
+				refreshScreen();
+				return;
+			}
+		}
+		@:privateAccess
+		var device = FlxG.scaleMode.deviceSize;
+		if (device == null) return;
+		if (Std.int(device.x) != stage.stageWidth || Std.int(device.y) != stage.stageHeight)
+			refreshScreen();
+	}
+
+	static function recoverFocus() @:privateAccess {
+		if (FlxG.game != null && FlxG.game._lostFocus)
+			FlxG.game.onFocus(null);
+	}
+	#end
 
 	public static function applySoundCurve(volume:Float) {
 		return Flags.USE_SOUND_VOLUME_CURVE ? Math.pow(volume, 1.75) : volume;
@@ -289,10 +437,8 @@ class Main extends Sprite
 		if (!noCwdFix && !sys.FileSystem.exists('manifest/default.json')) {
 			Sys.setCwd(haxe.io.Path.directory(Sys.programPath()));
 		}
-		#elseif android
-		Sys.setCwd(haxe.io.Path.addTrailingSlash(VERSION.SDK_INT > 30 ? Context.getObbDir() : Context.getExternalFilesDir()));
-		#elseif (ios || switch)
-		Sys.setCwd(haxe.io.Path.addTrailingSlash(openfl.filesystem.File.applicationStorageDirectory.nativePath));
+		#elseif (mobile || switch)
+		StorageUtil.init();
 		#end
 	}
 

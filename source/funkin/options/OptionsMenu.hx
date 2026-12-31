@@ -2,7 +2,6 @@ package funkin.options;
 
 import haxe.xml.Access;
 import flixel.util.typeLimit.OneOfThree;
-import funkin.editors.ui.UIState;
 import funkin.options.categories.*;
 import funkin.options.type.*;
 
@@ -16,12 +15,14 @@ typedef OptionCategory = {
 
 class OptionsMenu extends TreeMenu {
 	public static var mainOptions:Array<OptionCategory> = [
+		#if !mobile
 		{  // name and desc are actually the translations ids!  - Nex
 			name: 'optionsTree.controls-name',
 			desc: 'optionsTree.controls-desc',
 			suffix: '',
 			substate: funkin.options.keybinds.KeybindsOptions
 		},
+		#end
 		{
 			name: 'optionsTree.gameplay-name',
 			desc: 'optionsTree.gameplay-desc',
@@ -37,6 +38,13 @@ class OptionsMenu extends TreeMenu {
 			name: 'optionsTree.language-name',
 			desc: 'optionsTree.language-desc',
 			state: LanguageOptions
+		},
+		#end
+		#if mobile
+		{
+			name: 'optionsTree.mobile-name',
+			desc: 'optionsTree.mobile-desc',
+			state: MobileOptions
 		},
 		#end
 		{
@@ -95,6 +103,12 @@ class OptionsMenu extends TreeMenu {
 
 		checkDebugOption();
 		var first = tree.first();
+		#if android
+		first.insert(mainOptions.length, new TextOption('optionsTree.openDataFolder-name', 'optionsTree.openDataFolder-desc', '', () -> {
+			if (!funkin.backend.utils.StorageUtil.openDataFolder())
+				CoolUtil.playMenuSFX(CANCEL);
+		}));
+		#end
 
 		for (i in funkin.backend.assets.ModsFolder.getLoadedMods()) {
 			var xmlPath = Paths.xml('config/options/LIB_$i');
@@ -133,7 +147,9 @@ class OptionsMenu extends TreeMenu {
 
 	override function onResize(width:Int, height:Int) {
 		super.onResize(width, height);
-		if (!UIState.resolutionAware) return;
+		#if !mobile
+		if (width <= 0 || height <= 0) return;
+		#end
 
 		updateBG();
 	}

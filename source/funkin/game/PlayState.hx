@@ -1,6 +1,8 @@
 package funkin.game;
 
 import flixel.FlxState;
+import mobile.VSliceTouchLayout;
+import funkin.backend.utils.ScreenUtil;
 import flixel.FlxSubState;
 import flixel.graphics.FlxGraphic;
 import flixel.math.FlxPoint;
@@ -27,9 +29,6 @@ import funkin.backend.scripting.events.note.*;
 import funkin.backend.scripting.events.character.CharacterChangeEvent;
 import funkin.backend.system.Conductor;
 import funkin.backend.system.RotatingSpriteGroup;
-import funkin.editors.SaveWarning;
-import funkin.editors.charter.Charter;
-import funkin.editors.charter.CharterSelection;
 import funkin.game.SplashHandler;
 import funkin.game.cutscenes.*;
 import funkin.game.scoring.*;
@@ -235,7 +234,7 @@ class PlayState extends MusicBeatState
 	/**
 	 * Whenever the player can press 7, 8 or 9 to access the debug menus.
 	 */
-	public var canAccessDebugMenus:Bool = !Flags.DISABLE_EDITORS;
+	public var canAccessDebugMenus:Bool = false;
 	/**
 	 * Whether or not to show the secret gitaroo pause.
 	 */
@@ -312,6 +311,13 @@ class PlayState extends MusicBeatState
 	 */
 	public var iconArray:Array<HealthIcon> = [];
 
+	public var hitbox:funkin.mobile.Hitbox;
+	public var mobileArrows:Bool = false;
+	var mobileLayoutWidth:Int = -1;
+	var mobileLayoutHeight:Int = -1;
+	var mobileLayoutDown:Bool;
+	var mobileLayoutInsets:Array<Float> = [];
+	var mobileLayoutLine:StrumLine;
 	/**
 	 * Camera for the HUD (notes, misses).
 	 */
@@ -723,7 +729,10 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camHUD = new HudCamera(), false);
 		camHUD.bgColor.alpha = 0;
 
-		downscroll = Options.downscroll;
+		#if mobile
+		mobileArrows = funkin.mobile.Hitbox.isArrowsMode();
+		#end
+		downscroll = Options.downscroll #if mobile || mobileArrows #end;
 
 		persistentUpdate = true;
 		persistentDraw = true;
@@ -773,7 +782,7 @@ class PlayState extends MusicBeatState
 		if (SONG.stage == null || SONG.stage.trim() == "") SONG.stage = Flags.DEFAULT_STAGE;
 		add(stage = new Stage(SONG.stage));
 
-		if (!chartingMode || Options.charterEnablePlaytestScripts) {
+		{
 			switch(SONG.meta.name) {
 				// case "":
 					// ADD YOUR HARDCODED SCRIPTS HERE!
@@ -833,7 +842,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
-		var canCenter:Bool = Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode;
+		var canCenter:Bool = #if mobile !mobileArrows && #end Options.centeredFields && Flags.ALLOW_CENTERED_FIELDS && !coopMode;
 		for(i=>strumLine in SONG.strumLines) {
 			if (strumLine == null) continue;
 
@@ -851,16 +860,24 @@ class PlayState extends MusicBeatState
 
 			var strOffset:Float = canCenter || strumLine.strumLinePos != null ? (canCenter ? 0.5 : strumLine.strumLinePos) : (strumLine.type == 1 ? 0.75 : 0.25);
 			var strScale:Float = strumLine.strumScale != null ? strumLine.strumScale : 1;
+			var isPlayerLine:Bool = !(strumLine.type == 2 || (!coopMode && !((strumLine.type == 1 && !opponentMode) || (strumLine.type == 0 && opponentMode))));
+			#if mobile
+			if (isPlayerLine && mobileArrows)
+				strScale *= funkin.mobile.Hitbox.getArrowsScale();
+			#end
 			var strSpacing:Float = strumLine.strumSpacing == null ? 1 : strumLine.strumSpacing;
 			var keyCount:Int = strumLine.keyCount == null ? 4 : strumLine.keyCount;
 			var strXPos:Float = StrumLine.calculateStartingXPos(strOffset, strScale, strSpacing, keyCount);
 			var startingPos:FlxPoint = strumLine.strumPos != null ?
 				FlxPoint.get(strumLine.strumPos[0] == 0 ? strXPos : strumLine.strumPos[0], strumLine.strumPos[1]) :
 				FlxPoint.get(strXPos, this.strumLine.y);
+			#if mobile
+			startingPos.x = fitMobileStrumX(startingPos.x, strScale, strSpacing, keyCount, strumLine.strumPos != null && strumLine.strumPos[0] != 0);
+			#end
 			var strLine = new StrumLine(chars,
 				startingPos,
-				strumLine.strumScale == null ? 1 : strumLine.strumScale,
-				strumLine.type == 2 || (!coopMode && !((strumLine.type == 1 && !opponentMode) || (strumLine.type == 0 && opponentMode))),
+				strScale,
+				!isPlayerLine,
 				strumLine.type != 1, coopMode ? ((strumLine.type == 1) != opponentMode ? controlsP1 : controlsP2) : controls,
 				strumLine.vocalsSuffix
 			);
@@ -891,7 +908,7 @@ class PlayState extends MusicBeatState
 		}
 
 		for(str in strumLines)
-			str.generate(str.data, (chartingMode && Charter.startHere) ? Charter.startTime : null);
+			str.generate(str.data, null);
 
 		FlxG.camera.follow(camFollow, LOCKON, Flags.DEFAULT_CAMERA_FOLLOW_SPEED);
 		FlxG.camera.zoom = defaultCamZoom;
@@ -990,17 +1007,111 @@ class PlayState extends MusicBeatState
 		for (s in introSprites) if (s != null) graphicCache.cache(Paths.image(s));
 		for (s in introSounds) if (s != null) FlxSoundData.fromAssetKey(Paths.sound(s));
 
-		if (chartingMode) {
-			if (Flags.CHANGE_WINDOW_TITLE_PLAYSTATE) {
-				WindowUtils.prefix = Charter.undos.unsaved ? Flags.UNDO_PREFIX : "";
-				WindowUtils.suffix = TU.translate("playtesting.chartPlaytesting");
-			}
 
-			SaveWarning.showWarning = Charter.undos.unsaved;
-			SaveWarning.selectionClass = CharterSelection;
-			SaveWarning.warningFunc = saveWarn;
-			SaveWarning.saveFunc = () -> Charter.saveEverything(false);
+		#if mobile
+		createMobileControls();
+		#end
+	}
+
+	public function createMobileControls() {
+		if (hitbox == null) {
+			hitbox = new funkin.mobile.Hitbox(getMobileKeyCount());
+			hitbox.cameras = [createMobileCamera()];
+			add(hitbox);
 		}
+		hitbox.arrowTargets = getMobileArrowTargets;
+		hitbox.arrowCamera = camHUD;
+		applyMobileArrowsLayout();
+		addPauseButton();
+	}
+
+	function getMobilePlayerLine():StrumLine {
+		for (strLine in strumLines.members)
+			if (strLine != null && !strLine.cpu && strLine.members.length > 0)
+				return strLine;
+		return null;
+	}
+
+	function getMobileArrowTargets():Array<FlxSprite> {
+		var strLine = getMobilePlayerLine();
+		return strLine == null ? null : cast strLine.members;
+	}
+
+	function fitMobileStrumX(x:Float, scale:Float, spacing:Float, keyCount:Int, absolute:Bool):Float {
+		var width = Note.swagWidth * scale * (spacing * (keyCount - 1) + 1);
+		return funkin.backend.utils.ScreenUtil.fitStrumX(x, width, absolute);
+	}
+
+	public function applyMobileArrowsLayout() {
+		if (!mobileArrows) return;
+		mobileLayoutWidth = FlxG.width;
+		mobileLayoutHeight = FlxG.height;
+		mobileLayoutDown = downscroll;
+		mobileLayoutLine = getMobilePlayerLine();
+		mobileLayoutInsets = [ScreenUtil.safeLeft, ScreenUtil.safeRight, ScreenUtil.safeTop, ScreenUtil.safeBottom];
+		var opponentShown = false;
+		for (strLine in strumLines.members) {
+			if (strLine == null) continue;
+			if (strLine.cpu) {
+				var shown = !opponentShown && strLine.data != null && strLine.data.visible != false;
+				strLine.visible = shown;
+				if (!shown) continue;
+				opponentShown = true;
+				layoutMobileOpponentLine(strLine);
+				continue;
+			}
+			layoutMobilePlayerLine(strLine);
+		}
+	}
+
+	function layoutMobilePlayerLine(strLine:StrumLine) {
+		var count = strLine.members.length;
+		if (count == 0) return;
+		var shift = funkin.mobile.Hitbox.ARROWS_SHIFT * funkin.mobile.Hitbox.getArrowsAmplification();
+		var size = Note.swagWidth * strLine.strumScale;
+		var stride = size * funkin.mobile.Hitbox.getArrowsSpacing();
+		var centers = VSliceTouchLayout.centers(count, FlxG.width, ScreenUtil.safeLeft, ScreenUtil.safeRight,
+			size, stride, shift, funkin.mobile.Hitbox.ARROWS_X_OFFSET);
+		if (hitbox != null && strLine == mobileLayoutLine)
+			hitbox.arrowStride = count > 2 ? centers[1] - centers[0] : stride;
+		for (i => strum in strLine.members) if (strum != null) {
+			keepMobileStrumIntro(strum, i);
+			var pixel = !strum.antialiasing && strum.frameWidth <= 32;
+			var centerY = VSliceTouchLayout.playerY(FlxG.height, ScreenUtil.safeBottom, strum.height, pixel,
+				#if android true #else false #end, funkin.mobile.Hitbox.ARROWS_BOTTOM_RATIO, funkin.mobile.Hitbox.ARROWS_Y_OFFSET);
+			strum.x = centers[i] - strum.width / 2;
+			strum.y = VSliceTouchLayout.spriteY(centerY, camHUD.height, strum.height, downscroll);
+		}
+	}
+
+	function layoutMobileOpponentLine(strLine:StrumLine) {
+		strLine.notes.visible = false;
+		var miniScale = funkin.mobile.Hitbox.getOpponentScale();
+		var stride = Note.swagWidth * strLine.strumScale * miniScale;
+		var centerX = VSliceTouchLayout.opponentX(FlxG.width, FlxG.initialWidth, ScreenUtil.safeLeft, stride,
+			funkin.mobile.Hitbox.OPPONENT_X_OFFSET);
+		var centerY = VSliceTouchLayout.opponentY(ScreenUtil.safeTop);
+		for (i => strum in strLine.members) {
+			if (strum == null) continue;
+			keepMobileStrumIntro(strum, i);
+			strum.setMobileScale(miniScale);
+			strum.x = centerX + stride * i - strum.width / 2;
+			strum.y = VSliceTouchLayout.spriteY(centerY, camHUD.height, strum.height, downscroll);
+		}
+	}
+
+	function keepMobileStrumIntro(strum:Strum, index:Int) {
+		@:privateAccess if (!FlxTween.globalManager.containsTweensOf(strum, ["y"])) return;
+		FlxTween.cancelTweensOf(strum, ["y"]);
+		if (strum.alpha < 1)
+			FlxTween.tween(strum, {alpha: 1}, 1, {ease: FlxEase.circOut, startDelay: 0.5 + 0.2 * index});
+	}
+
+	function getMobileKeyCount():Int {
+		for (strLine in strumLines.members)
+			if (strLine != null && !strLine.cpu && strLine.members.length > 0)
+				return strLine.members.length;
+		return 4;
 	}
 
 	@:dox(hide) public override function createPost() {
@@ -1090,7 +1201,7 @@ class PlayState extends MusicBeatState
 		Conductor.songPosition -= Conductor.crochet * introLength - Conductor.songOffset;
 
 		// prepare the soudns!!
-		final time = (chartingMode && Charter.startHere) ? Charter.startTime : 0.0;
+		final time = 0.0;
 		inst.prepare(time);
 		vocals.prepare(time);
 		for (strumLine in strumLines.members) strumLine.vocals.prepare(time);
@@ -1137,7 +1248,7 @@ class PlayState extends MusicBeatState
 
 		inst.onComplete = endSong;
 
-		Conductor.songPosition = (chartingMode && Charter.startHere) ? Charter.startTime : 0.0;
+		Conductor.songPosition = 0.0;
 		resyncVocals();
 
 		updateDiscordPresence();
@@ -1166,7 +1277,6 @@ class PlayState extends MusicBeatState
 		super.destroy();
 
 		if (Flags.CHANGE_WINDOW_TITLE_PLAYSTATE) WindowUtils.resetAffixes();
-		SaveWarning.reset();
 
 		instance = null;
 
@@ -1262,9 +1372,13 @@ class PlayState extends MusicBeatState
 				(strumLine.strumPos != null && strumLine.strumPos[0] != 0) ? strumLine.strumPos[0] : strXPos,
 				strumLine.strumPos != null ? strumLine.strumPos[1] : this.strumLine.y
 			);
+			#if mobile
+			strLine.startingPos.x = fitMobileStrumX(strLine.startingPos.x, strScale, strSpacing, keyCount, strumLine.strumPos != null && strumLine.strumPos[0] != 0);
+			#end
 			strLine.resetStrumPositions();
 			strLine.visible = (strumLine.visible != false && (!canCenter || !strLine.cpu));
 		}
+		if (mobileArrows && hitbox != null) applyMobileArrowsLayout();
 	}
 
 	@:dox(hide)
@@ -1390,7 +1504,7 @@ class PlayState extends MusicBeatState
 		paused = true;
 
 		// 1 / 1000 chance for Gitaroo Man easter egg
-		if (!chartingMode && e.allowGitaroo && FlxG.random.bool(Flags.GITAROO_CHANCE))
+		if (e.allowGitaroo && FlxG.random.bool(Flags.GITAROO_CHANCE))
 		{
 			// gitaroo man easter egg
 			FlxG.switchState(new GitarooPause());
@@ -1400,50 +1514,6 @@ class PlayState extends MusicBeatState
 		}
 
 		updateDiscordPresence();
-	}
-
-	public function saveWarn(closingWindow:Bool = true) {
-		persistentUpdate = false;
-		paused = true;
-
-		var state:FlxState = FlxG.state;
-		if (FlxG.state.subState != null)
-			state = FlxG.state.subState;
-
-		state.openSubState(new PlaytestingWarningSubstate(closingWindow, [
-			{
-				label: closingWindow ? TU.translate("playtesting.exitGame") : TU.translate("playtesting.exitToMenu"),
-				color: 0xFF0000,
-				onClick: function(_) {
-					if (!closingWindow) {
-						if (SaveWarning.selectionClass != null) FlxG.switchState(Type.createInstance(SaveWarning.selectionClass, []));
-					} else {
-						WindowUtils.preventClosing = false; WindowUtils.resetClosing();
-						openfl.system.System.exit(0);
-					}
-				}
-			},
-			{
-				label: closingWindow ? TU.translate("playtesting.saveAndExitGame") : TU.translate("playtesting.saveAndExitToMenu"),
-				color: 0xFFFF00,
-				onClick: function(_) {
-					if (SaveWarning.saveFunc != null) SaveWarning.saveFunc();
-					if (!closingWindow) {
-						if (SaveWarning.selectionClass != null) FlxG.switchState(Type.createInstance(SaveWarning.selectionClass, []));
-					} else {
-						WindowUtils.preventClosing = false; WindowUtils.resetClosing();
-						openfl.system.System.exit(0);
-					}
-				}
-			},
-			{
-				label: TU.translate("playtesting.cancel"),
-				color: 0xFFFFFF,
-				onClick: function (_) {
-					if (closingWindow) WindowUtils.resetClosing();
-				}
-			}
-		]));
 	}
 
 	dynamic function updateIconPositions() {
@@ -1533,8 +1603,6 @@ class PlayState extends MusicBeatState
 		if (updateRatingStuff != null)
 			updateRatingStuff();
 
-		if (canAccessDebugMenus && chartingMode && controls.DEV_ACCESS)
-			FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, variation, false));
 
 		if (Options.camZoomOnBeat && camZooming) {
 			var beat = Conductor.getBeats(camZoomingEvery, camZoomingInterval, camZoomingOffset);
@@ -1566,7 +1634,18 @@ class PlayState extends MusicBeatState
 		while(events.length > 0 && events.last().time <= Conductor.songPosition)
 			executeEvent(events.pop());
 
-		if (controls.PAUSE && startedCountdown && canPause)
+		if (hitbox != null && hitbox.exists) {
+			var mobileKeyCount = getMobileKeyCount();
+			var changed = mobileKeyCount != hitbox.keyCount;
+			if (changed) hitbox.ensureKeyCount(mobileKeyCount);
+			if (mobileArrows && (changed || mobileLayoutLine != getMobilePlayerLine() || mobileLayoutWidth != FlxG.width
+				|| mobileLayoutHeight != FlxG.height || mobileLayoutDown != downscroll
+				|| mobileLayoutInsets[0] != ScreenUtil.safeLeft || mobileLayoutInsets[1] != ScreenUtil.safeRight
+				|| mobileLayoutInsets[2] != ScreenUtil.safeTop || mobileLayoutInsets[3] != ScreenUtil.safeBottom))
+				applyMobileArrowsLayout();
+		}
+
+		if ((controls.PAUSE || mobileBackPressed || (mobilePauseButton != null && mobilePauseButton.justPressed)) && startedCountdown && canPause)
 			pauseGame();
 
 		if (generatedMusic)
@@ -1584,7 +1663,7 @@ class PlayState extends MusicBeatState
 		else if (health >= maxHealth && canDadDie)
 			gameOver(dad);
 
-		if (!inCutscene)
+		if (!inCutscene && !paused)
 			keyShit();
 
 		#if debug
@@ -1985,6 +2064,9 @@ class PlayState extends MusicBeatState
 
 		deathCounter++;
 
+		#if mobile
+		funkin.mobile.Haptics.death();
+		#end
 		openSubState(new GameOverSubstate(event.x, event.y, event.deathCharID, event.isPlayer, event.gameOverSong, event.lossSFX, event.retrySFX));
 
 		gameAndCharsEvent("onPostGameOver", event);
@@ -2066,8 +2148,6 @@ class PlayState extends MusicBeatState
 				FlxG.switchState(new PlayState());
 			}
 		}
-		else if (chartingMode)
-			FlxG.switchState(new funkin.editors.charter.Charter(SONG.meta.name, difficulty, variation, false));
 		else
 			FlxG.switchState(new FreeplayState());
 	}
@@ -2137,6 +2217,9 @@ class PlayState extends MusicBeatState
 		misses += event.misses;
 
 		if (event.playMissSound) FlxG.sound.play(event.missSound, event.missVolume);
+		#if mobile
+		if (strumLine != null && !strumLine.cpu) funkin.mobile.Haptics.miss();
+		#end
 
 		if (event.muteVocals) {
 			vocals.volume = 0;
@@ -2224,6 +2307,9 @@ class PlayState extends MusicBeatState
 		note.noSustainClip = !event.clipSustain;
 
 		if (!event.cancelled) {
+			#if mobile
+			if (strumLine != null && mobile.FeedbackMode.hit(strumLine.cpu, note.isSustainNote)) funkin.mobile.Haptics.noteHit();
+			#end
 			if (!note.isSustainNote) {
 				if (event.countScore) songScore += event.score;
 				if (event.accuracy != null) {

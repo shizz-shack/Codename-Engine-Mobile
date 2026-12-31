@@ -12,7 +12,6 @@ class MiscOptions extends TreeMenuScreen {
 		super('optionsTree.miscellaneous-name', 'optionsTree.miscellaneous-desc', 'MiscOptions.');
 
 		add(new Checkbox(getNameID('devMode'), getDescID('devMode'), 'devMode'));
-		add(new Checkbox(getNameID('allowConfigWarning'), getDescID('allowConfigWarning'), 'allowConfigWarning'));
 		#if UPDATE_CHECKING
 		if (!UpdateUtil.disabled) {
 			add(new Checkbox(getNameID('allowUpdates'), getDescID('allowUpdates'), 'allowUpdates'));

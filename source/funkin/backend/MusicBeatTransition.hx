@@ -7,7 +7,6 @@ import funkin.backend.scripting.events.CancellableEvent;
 import funkin.backend.scripting.events.ResizeEvent;
 import funkin.backend.scripting.events.TransitionCreationEvent;
 import funkin.backend.utils.FunkinParentDisabler;
-import funkin.editors.ui.UIState;
 
 class MusicBeatTransition extends MusicBeatSubstate {
 	public static var script:String = Flags.DEFAULT_TRANSITION_SCRIPT;
@@ -103,7 +102,7 @@ class MusicBeatTransition extends MusicBeatSubstate {
 
 	public override function onResize(w:Int, h:Int) {
 		super.onResize(w, h);
-		if (FlxG.state is UIState && UIState.resolutionAware) resizeDefaultSprites();
+		if (FlxG.state is funkin.options.TreeMenu) resizeDefaultSprites();
 		transitionScript.call('onResize', [EventManager.get(ResizeEvent).recycle(w, h, null, null)]);
 	}
 

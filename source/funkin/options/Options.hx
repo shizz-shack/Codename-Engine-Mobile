@@ -31,13 +31,20 @@ class Options
 	public static var ghostTapping:Bool = true;
 	public static var flashingMenu:Bool = true;
 	public static var camZoomOnBeat:Bool = true;
-	public static var fpsCounter:Bool = true;
+	public static var fpsCounter:Bool = #if mobile false #else true #end;
 	public static var fpsCounterConductor:Bool = true;
 	public static var fpsCounterFlixel:Bool = true;
 	public static var fpsCounterSystem:Bool = true;
 	public static var fpsCounterAssets:Bool = true;
 	public static var fpsCounterStats:Bool = true;
 	public static var autoPause:Bool = true;
+	public static var antiCrash:Bool = true;
+	public static var hitboxMode:String = "V-Slice";
+	public static var invisibleHitbox:Bool = false;
+	public static var hitboxOpacity:Float = 25;
+	public static var screenStyle:String = "Full";
+	public static var hapticsMode:String = "All";
+	public static var hapticsIntensity:Float = 1;
 	public static var antialiasing:Bool = true;
 	public static var volume:Float = 1;
 	public static var volumeMusic:Float = 1;
@@ -64,31 +71,10 @@ class Options
 	public static var streamedMusic:Bool = true;
 	public static var streamedVocals:Bool = true;
 	public static var quality:Int = 1;
-	public static var allowConfigWarning:Bool = true;
+	public static var allowConfigWarning:Bool = false;
 	public static var lastLoadedMod:String = null;
 	public static var disabledAddons:Array<String> = [];
 
-	/**
-	 * UPDATER SETTINGS
-	 */
-	public static var allowUpdates:Bool = true;
-	public static var allowReleaseCandidates:Bool = false;
-
-	/**
-	 * EDITORS SETTINGS
-	 */
-	public static var intensiveBlur:Bool = true;
-	public static var editorSFX:Bool = true;
-	public static var charterSwapEventSides:Bool = false;
-
-	public static var editorCharterPrettyPrint:Bool = false;
-	public static var editorCharacterPrettyPrint:Bool = true;
-	public static var editorStagePrettyPrint:Bool = true;
-
-	public static var editorsResizable:Bool = true;
-	public static var bypassEditorsResize:Bool = false;
-	public static var maxUndos:Int = 120;
-	public static var songOffsetAffectEditors:Bool = false;
 
 	/**
 	 * QOL FEATURES
@@ -99,33 +85,6 @@ class Options
 	public static var contributors:Array<funkin.backend.system.github.GitHubContributor.CreditsGitHubContributor> = [];
 	public static var mainDevs:Array<Int> = [];  // IDs
 	public static var lastUpdated:Null<Float>;
-
-	/**
-	 * CHARTER
-	 */
-	public static var charterMetronomeEnabled:Bool = false;
-	public static var charterShowSections:Bool = true;
-	public static var charterShowBeats:Bool = true;
-	public static var charterShowCameraHighlights:Bool = true;
-	public static var charterEnablePlaytestScripts:Bool = true;
-	public static var charterRainbowWaveforms:Bool = false;
-	public static var charterLowDetailWaveforms:Bool = false;
-	public static var charterAutoSaves:Bool = true;
-	public static var charterAutoSaveTime:Float = 60*5;
-	public static var charterAutoSaveWarningTime:Float = 5;
-	public static var charterAutoSavesSeparateFolder:Bool = false;
-	public static var charterPauseQuant:Bool = false;
-
-	/**
-	 * CHARACTER EDITOR
-	 */
-	public static var stageSelected:String = null;
-	public static var characterHitbox:Bool = true;
-	public static var characterCamera:Bool = true;
-	public static var characterAxis:Bool = true;
-	public static var characterDragging:CharacterDragMode = OFFSET;
-	public static var characterPosGuideAlpha:Float = 0.5;
-	public static var playAnimOnOffset:Bool = false;
 
 	/**
 	 * CONSOLE
@@ -342,11 +301,3 @@ class Options
 		__flush();
 	}
 }
-
-enum abstract CharacterDragMode(Int) {
-	var NONE = 0;
-	var OFFSET = 1;
-	var POSITION = 2;
-	// var CAMERA = 3;
-}
-

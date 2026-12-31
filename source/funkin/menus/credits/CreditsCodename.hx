@@ -34,7 +34,9 @@ class CreditsCodename extends funkin.options.TreeMenuScreen {
 			_canReset = true;
 			updateMenuDesc();
 		}
-		else if (_canReset && PlayerSettings.solo.controls.RESET) tryUpdating();
+		else if (_canReset && (PlayerSettings.solo.controls.RESET
+			#if mobile || (inputEnabled && parent != null && funkin.mobile.TouchUtil.longPressedOn(parent.titleLabel)) #end
+		)) tryUpdating();
 	}
 
 	public function tryUpdating(forceDisplaying:Bool = false) {

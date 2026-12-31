@@ -156,30 +156,6 @@
 		<str id="showConsole-name">Pokaż Konsolę</str>
 		<str id="showConsole-desc">Wybierz aby pokazać konsolę gry, która pokazuje zapisy debugowe. (tylko po angielsku.)</str>
 
-		<str id="editorsResizable-name">Zmienny Rozmiar Edytorów</str>
-		<str id="editorsResizable-desc">Jeśli włączone, pozwoli edytorom na renderowanie poza bazową rozdzielczością 1280x720 oryginalnej gry, pozwalając na więcej detali i miejsca.</str>
-		
-		<str id="bypassEditorsResize-name">Objedź Zmienny Rozmiar</str>
-		<str id="bypassEditorsResize-desc">Pozwala obejść minimalną rodzielczość edytorów (Wymaga aby opcja "Zmienny Rozmiar Edytorów" była włączona).</str>
-		
-		<str id="editorSFX-name">Dźwięki Edytorów</str>
-		<str id="editorSFX-desc">Jeśli włączone, niektóre elementy edytorów będą grać dźwięki. (Na przykład: dźwięki pól wyboru...)</str>
-
-		<str id="intensiveBlur-name">Mocniejszy Rozmaz</str>
-		<str id="intensiveBlur-desc">Jeśli włączone, gra użyje mocniejszego rozmazu, który kosztuje wydajność, ale wygląda lepiej.</str>
-
-		<str id="charterAutoSaves-name">Autozapisy Edytorów</str>
-		<str id="charterAutoSaves-desc">Jeśli włączone, edytory automatycznie będą zapisywać twój progres, używając poniższych opcji.</str>
-
-		<str id="charterAutoSaveTime-name">Częstość Autozapisu</str>
-		<str id="charterAutoSaveTime-desc">Kontroluje co jaki czas edytor będzie automatycznie zapisywać. (w sekundach...)</str>
-
-		<str id="charterAutoSaveWarningTime-name">Czas Ostrzeżenia</str>
-		<str id="charterAutoSaveWarningTime-desc">Kontroluje czas przed którym edytor cię ostrzeże o automatycznym zapisie. (w sekundach..., 0 by wyłączyć.)</str>
-
-		<str id="charterAutoSavesSeparateFolder-name">Folder Autozapisów</str>
-		<str id="charterAutoSavesSeparateFolder-desc">Jeśli włączone, Edytor będzie zapisywać pliki w osobnym folderze, zamiast nadpisywania aktualnego pliku. (song/autosaves/)</str>
-
 		<str id="legacyMemoryCounter-name">Klasyczny Licznik Pamięci</str>
 		<str id="legacyMemoryCounter-desc">Jeśli włączone, licznik pamięci pokaże użycie pamięci GC Haxe i jego szczyt (oryginalne zachowanie) zamiast pamięci roboczej widocznej w Menedżerze Zadań.</str>
 	</group>

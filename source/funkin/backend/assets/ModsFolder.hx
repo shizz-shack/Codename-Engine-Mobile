@@ -63,6 +63,7 @@ class ModsFolder {
 	 */
 	public static function switchMod(mod:String) {
 		Options.lastLoadedMod = currentModFolder = mod;
+		funkin.backend.system.modules.AntiCrash.reset();
 		reloadMods();
 		if(mod == null) {
 			mod = "(default)";
@@ -186,6 +187,7 @@ class ModsFolder {
 	}
 
 	public static function registerFont(font:Font) {
+		if (font == null) return null;
 		var openflFont = new OpenFLFont();
 		@:privateAccess
 		openflFont.__fromLimeFont(font);
@@ -196,6 +198,8 @@ class ModsFolder {
 	public static function prepareModLibrary(libName:String, lib:IModsAssetLibrary, force:Bool = false, ?tag:AssetSource) {
 		var openLib = prepareLibrary(libName, force);
 		lib.prefix = 'assets/';
+		if (tag == MODS && lib is ModsFolderLibrary)
+			cast(lib, ModsFolderLibrary).guarded = true;
 		@:privateAccess
 		openLib.__proxy = cast(lib, lime.utils.AssetLibrary);
 		if (tag != null) {

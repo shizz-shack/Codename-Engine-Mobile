@@ -71,10 +71,10 @@ final class DrawUtil {
 	}
 
 	public static inline function createDrawers() {
-		dot = new FlxSprite().loadGraphic(Paths.image("editors/stage/selectionDot"), true, 32, 32);
+		dot = new FlxSprite().makeGraphic(32, 32, FlxColor.WHITE);
 		dot.antialiasing = true;
 		dot.animation.add("default", [0], 0, false);
-		dot.animation.add("hollow", [1], 0, false);
+		dot.animation.add("hollow", [0], 0, false);
 		dot.animation.play("default");
 		dot.camera = FlxG.camera;
 		dot.forceIsOnScreen = true;
