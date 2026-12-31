@@ -133,6 +133,8 @@
 
 	<haxelib name="markdown" unless="STRIPPED_COMPILE"/>
 
+	<haxelib name="extension-androidtools" if="android" />
+
 	<haxelib name="hxvlc" if="VIDEO_CUTSCENES"/>
 	<haxelib name="hxdiscord_rpc" if="DISCORD_RPC"/>
 	<!--<haxelib name="away3d" if="THREE_D_SUPPORT"/>-->
